@@ -3,60 +3,88 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#060a18">
 <title>Noble AI</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-clip" viewBox="0 0 24 24"><path d="M21 11.5l-8.5 8.5a5 5 0 0 1-7-7l9-9a3.5 3.5 0 0 1 5 5l-9 9a2 2 0 0 1-3-3l8-8"/></symbol>
+<symbol id="i-image" viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M9 9.5h.01"/></symbol>
+<symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+<symbol id="i-send" viewBox="0 0 24 24"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-more" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4M6 15v4"/></symbol>
+<symbol id="i-help" viewBox="0 0 24 24"><path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/></symbol>
+<symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol>
+<symbol id="i-stop" viewBox="0 0 24 24"><path d="M7 7h10v10H7z"/></symbol>
+<symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l2.2 6.3L21 12l-6.8 2.7L12 21l-2.2-6.3L3 12l6.8-2.7z"/></symbol>
+<symbol id="i-wave" viewBox="0 0 24 24"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></symbol>
+</defs></svg>
+
+<canvas id="fx" aria-hidden="true"></canvas>
+<div class="loadbar" id="loadbar"></div>
+
 <div class="app" id="app">
-  <aside class="sidebar" id="sidebar">
-    <div class="brand"><span class="logo">N</span><b>Noble AI</b></div>
-    <button class="btn primary" id="newChat">＋ New Chat</button>
-    <input class="search" id="search" placeholder="Search chats…">
+  <aside class="sidebar" id="sidebar" aria-label="Sidebar">
+    <div class="brand">
+      <span class="logo"><svg class="ic"><use href="#i-spark"/></svg></span><b>Noble AI</b>
+      <button class="icon sb-close press" data-act="close-sidebar" aria-label="Close sidebar"><svg class="ic"><use href="#i-x"/></svg></button>
+    </div>
+    <button class="btn primary press" data-act="new-chat"><svg class="ic"><use href="#i-plus"/></svg>New Chat</button>
+    <input class="field" id="search" type="search" placeholder="Search chats…" autocomplete="off">
     <div class="label">Recent Chats</div>
     <div class="chat-list" id="chatList"></div>
-    <button class="link" id="moreChats">More chats</button>
+    <button class="link press" id="moreChats" data-act="more-chats" hidden>More chats</button>
     <div class="spacer"></div>
-    <button class="link" id="openSettings">⚙ Settings</button>
-    <button class="link" id="openHelp">❔ Help &amp; Updates</button>
-    <div class="upgrade glass" id="upgradeCard">
-      <b>Upgrade to Noble AI Pro</b><small>Voice amplitude, priority demo features</small>
-    </div>
+    <button class="link press" data-act="open-modal" data-modal="settingsModal"><svg class="ic"><use href="#i-settings"/></svg>Settings</button>
+    <button class="link press" data-act="open-modal" data-modal="helpModal"><svg class="ic"><use href="#i-help"/></svg>Help &amp; Updates</button>
+    <button class="upgrade press" data-act="open-modal" data-modal="proModal">
+      <b><svg class="ic"><use href="#i-spark"/></svg>Upgrade to Noble AI Pro</b><small>Voice amplitude &amp; more (demo)</small>
+    </button>
     <div class="profile glass">
       <img id="avatarImg" alt="" class="avatar">
       <div><b id="profName">Guest</b><small id="profUser">@noble</small></div>
     </div>
   </aside>
-  <div class="backdrop" id="backdrop"></div>
+  <div class="backdrop" id="backdrop" data-act="close-sidebar"></div>
 
   <main class="main">
     <header class="top">
-      <button class="icon" id="menuBtn" aria-label="Menu">☰</button>
-      <select id="modelSel">
-        <option value="">Noble Default</option>
-        <option value="nvidia/nemotron-3.5-super-vl:free">Nemotron Super VL (free)</option>
-        <option value="meta-llama/llama-3.3-70b-instruct:free">Llama 3.3 70B (free)</option>
-      </select>
-      <div class="more-wrap">
-        <button class="icon" id="moreBtn" aria-label="More">⋯</button>
-        <div class="menu glass" id="moreMenu" hidden>
-          <button id="mmRename">Rename chat</button>
-          <button id="mmExport">Export chat</button>
-          <button id="mmDelete">Delete chat</button>
+      <button class="icon press" data-act="toggle-sidebar" aria-label="Toggle sidebar"><svg class="ic"><use href="#i-menu"/></svg></button>
+      <div class="dd" id="modelDD" data-model="go">
+        <button class="model-btn glass press" data-act="model-toggle" aria-haspopup="listbox"><i class="dot"></i><span id="modelName">Noble Go</span><svg class="ic chev"><use href="#i-chev"/></svg></button>
+        <div class="dd-menu" role="listbox">
+          <button class="opt" data-act="model-pick" data-model="go" role="option"><b>Noble Go</b><small>Fast · can read images</small><svg class="ic chk"><use href="#i-check"/></svg></button>
+          <button class="opt" data-act="model-pick" data-model="runs" role="option"><b>Noble Runs</b><small>Deep thinker · text only</small><svg class="ic chk"><use href="#i-check"/></svg></button>
+        </div>
+      </div>
+      <span class="grow"></span>
+      <div class="dd" id="moreDD">
+        <button class="icon press" data-act="more-toggle" aria-label="More options"><svg class="ic"><use href="#i-more"/></svg></button>
+        <div class="dd-menu right">
+          <button class="opt row" data-act="menu-rename">Rename chat</button>
+          <button class="opt row" data-act="menu-export">Export chat</button>
+          <button class="opt row" data-act="menu-delete">Delete chat</button>
         </div>
       </div>
     </header>
 
     <section class="scroll" id="scroll">
       <div class="hero" id="hero">
-        <div class="face" id="face" data-state="idle" role="button" tabindex="0" aria-label="Open Noble AI">
-          <div class="eyes"><i class="eye"></i><i class="eye"></i></div><div class="mouth"></div>
-        </div>
-        <h1>Hello, I'm Noble AI</h1>
-        <p>Smart, a little sarcastic, always useful. Ask me anything in English, Hindi or Hinglish.</p>
+        <div class="float"><button class="face" id="face" data-state="idle" data-act="voice-open" aria-label="Open Noble AI voice"><div class="eyes"><i class="eye"></i><i class="eye"></i></div><div class="mouth"></div></button></div>
+        <h1>Hello, I'm <span class="grad">Noble AI</span></h1>
+        <p>Smart, a little sarcastic, always useful. Ask me in English, Hindi or Hinglish.</p>
         <div class="cards">
-          <button class="card glass" data-prompt="Explain this code to me like I'm a beginner:&#10;"><b>Explain this Code</b><small>Paste code, get clarity</small></button>
-          <button class="card glass" data-prompt="Brainstorm 10 creative ideas for "><b>Brainstorm Ideas</b><small>Spark something new</small></button>
-          <button class="card glass" data-prompt="Help me learn "><b>Help Me Learn</b><small>Simple step-by-step lessons</small></button>
+          <button class="card glass press" data-act="prompt" data-prompt="Explain this code to me like I'm a beginner:&#10;"><b>Explain this Code</b><small>Paste code, get clarity</small></button>
+          <button class="card glass press" data-act="prompt" data-prompt="Brainstorm 10 creative ideas for "><b>Brainstorm Ideas</b><small>Spark something new</small></button>
+          <button class="card glass press" data-act="prompt" data-prompt="Help me learn "><b>Help Me Learn</b><small>Simple step-by-step lessons</small></button>
         </div>
       </div>
       <div class="messages" id="messages"></div>
@@ -65,66 +93,83 @@
     <footer class="composer-wrap">
       <div class="attach-bar" id="attachBar"></div>
       <div class="composer glass">
-        <button class="icon" id="attachBtn" title="Attach file">📎</button>
-        <button class="icon" id="imgBtn" title="Attach image">🖼</button>
-        <textarea id="input" rows="1" placeholder="Message Noble AI…"></textarea>
-        <button class="icon" id="micBtn" title="Dictate">🎤</button>
-        <button class="btn primary send" id="sendBtn">Send</button>
+        <button class="icon press" data-act="attach-file" aria-label="Attach file"><svg class="ic"><use href="#i-clip"/></svg></button>
+        <button class="icon press" data-act="attach-img" aria-label="Attach image"><svg class="ic"><use href="#i-image"/></svg></button>
+        <textarea id="input" rows="1" placeholder="Message Noble AI…" enterkeyhint="send"></textarea>
+        <button class="icon press" id="micBtn" data-act="mic" aria-label="Dictate"><svg class="ic"><use href="#i-mic"/></svg></button>
+        <button class="send press" id="sendBtn" data-act="send" aria-label="Send"><svg class="ic"><use href="#i-send"/></svg></button>
       </div>
-      <button class="btn voice" id="voiceBtn">◉ Voice Chat</button>
-      <input type="file" id="fileInput" accept=".pdf,.txt,application/pdf,text/plain" hidden multiple>
-      <input type="file" id="imgInput" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" hidden multiple>
+      <button class="btn voice press" data-act="voice-open"><svg class="ic"><use href="#i-wave"/></svg>Voice Chat</button>
+      <input type="file" id="fileInput" class="vh" accept=".pdf,.txt,application/pdf,text/plain" multiple>
+      <input type="file" id="imgInput" class="vh" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple>
     </footer>
   </main>
 </div>
 
-<div class="overlay" id="voiceOverlay" hidden>
-  <button class="icon close" id="ovClose" aria-label="Close">✕</button>
-  <div class="face big" id="ovFace" data-state="idle"><div class="eyes"><i class="eye"></i><i class="eye"></i></div><div class="mouth"></div></div>
+<div class="overlay" id="voiceOverlay" aria-hidden="true">
+  <button class="icon close press" data-act="voice-close" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button>
+  <div class="float"><div class="face big" id="ovFace" data-state="idle"><div class="eyes"><i class="eye"></i><i class="eye"></i></div><div class="mouth"></div></div></div>
   <div class="bars" id="bars"></div>
   <span class="pro-tag" id="proTag">Noble AI Pro · voice amplitude</span>
-  <p id="ovStatus">Tap the mic and talk.</p>
+  <p id="ovStatus">Tap Talk and speak.</p>
   <div class="row">
-    <button class="btn primary" id="ovMic">🎤 Talk</button>
-    <button class="btn" id="ovStop">■ Stop speaking</button>
+    <button class="btn primary press" data-act="voice-talk"><svg class="ic"><use href="#i-mic"/></svg>Talk</button>
+    <button class="btn press" data-act="voice-stop"><svg class="ic"><use href="#i-stop"/></svg>Stop speaking</button>
   </div>
 </div>
 
-<div class="modal" id="settingsModal" hidden>
-  <div class="sheet glass">
-    <div class="sheet-head"><h2>Settings</h2><button class="icon" data-close="settingsModal">✕</button></div>
-    <label>Theme
-      <select id="setTheme"><option value="dark">Dark</option><option value="light">Light</option></select></label>
-    <label>Accent color <input type="color" id="setAccent"></label>
-    <label>Profile name <input id="setName" maxlength="30"></label>
-    <label>Username <input id="setUser" maxlength="20"></label>
-    <label>Profile image <input type="file" id="setAvatar" accept="image/*"></label>
-    <label>Personality
-      <select id="setPers"><option value="balanced">Balanced</option><option value="roaster">Funny roaster</option><option value="teacher">Patient teacher</option><option value="pro">Professional</option></select></label>
-    <label class="check"><input type="checkbox" id="setEnter"> Enter to send</label>
-    <label class="check"><input type="checkbox" id="setAutoSpeak"> Speak replies aloud</label>
-    <label>Voice speed <input type="range" id="setRate" min="0.6" max="1.6" step="0.1"></label>
-    <label>Voice <select id="setVoice"></select></label>
-    <button class="btn" id="resetAll">Clear all chats</button>
+<div class="modal" id="settingsModal" data-act="modal-bg" aria-hidden="true">
+  <div class="sheet" role="dialog" aria-label="Settings">
+    <div class="sheet-head"><h2>Settings</h2><button class="icon press" data-act="close-modal" data-modal="settingsModal" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <div class="field-row"><span>Theme</span>
+      <div class="seg"><button data-act="theme" data-v="dark">Dark</button><button data-act="theme" data-v="light">Light</button></div></div>
+    <div class="field-row"><span>Accent</span>
+      <div class="swatches">
+        <button style="background:#8b5cf6" data-act="accent" data-color="#8b5cf6" aria-label="Violet"></button>
+        <button style="background:#3b82f6" data-act="accent" data-color="#3b82f6" aria-label="Blue"></button>
+        <button style="background:#06b6d4" data-act="accent" data-color="#06b6d4" aria-label="Cyan"></button>
+        <button style="background:#ec4899" data-act="accent" data-color="#ec4899" aria-label="Pink"></button>
+        <button style="background:#f59e0b" data-act="accent" data-color="#f59e0b" aria-label="Amber"></button>
+        <input type="color" id="setAccent" aria-label="Custom accent">
+      </div></div>
+    <label class="col">Profile name<input class="field" id="setName" maxlength="30"></label>
+    <label class="col">Username<input class="field" id="setUser" maxlength="20"></label>
+    <label class="col">Profile image<input class="field" type="file" id="setAvatar" accept="image/*"></label>
+    <label class="col">Personality
+      <select class="field" id="setPers"><option value="balanced">Balanced</option><option value="roaster">Funny roaster</option><option value="teacher">Patient teacher</option><option value="pro">Professional</option></select></label>
+    <label class="row-sw"><span>Enter to send</span><input type="checkbox" class="sw" id="setEnter"><i class="track"></i></label>
+    <label class="row-sw"><span>Speak replies aloud</span><input type="checkbox" class="sw" id="setAutoSpeak"><i class="track"></i></label>
+    <label class="col">Voice speed<input type="range" id="setRate" min="0.6" max="1.6" step="0.1"></label>
+    <label class="col">Voice<select class="field" id="setVoice"></select></label>
+    <button class="btn danger-o press" data-act="clear-all">Clear all chats</button>
   </div>
 </div>
 
-<div class="modal" id="proModal" hidden>
-  <div class="sheet glass">
-    <div class="sheet-head"><h2>Noble AI Pro</h2><button class="icon" data-close="proModal">✕</button></div>
+<div class="modal" id="proModal" data-act="modal-bg" aria-hidden="true">
+  <div class="sheet" role="dialog" aria-label="Noble AI Pro">
+    <div class="sheet-head"><h2>Noble AI Pro</h2><button class="icon press" data-act="close-modal" data-modal="proModal" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
     <p class="note">This is a <b>demo</b>. No payment is taken and no subscription is purchased.</p>
-    <ul><li>Voice amplitude animation (demo)</li><li>Priority model access (not active)</li><li>Extended memory (not active)</li></ul>
-    <button class="btn primary" id="confirmPro">Confirm Pro Demo</button>
+    <ul><li>Voice amplitude animation — demo preview</li><li>Priority model access — not active</li><li>Extended memory — not active</li></ul>
+    <p class="note" id="proState">Demo not confirmed.</p>
+    <button class="btn primary press" id="confirmPro" data-act="confirm-pro">Confirm Pro Demo</button>
   </div>
 </div>
 
-<div class="modal" id="helpModal" hidden>
-  <div class="sheet glass">
-    <div class="sheet-head"><h2>Help &amp; Updates</h2><button class="icon" data-close="helpModal">✕</button></div>
-    <ul><li>Images (JPG, PNG, WEBP) are sent to a vision model.</li><li>TXT contents are read and sent.</li><li>PDFs are <b>not</b> analysed yet.</li><li>Voice needs Chrome/Edge/Safari support.</li></ul>
+<div class="modal" id="helpModal" data-act="modal-bg" aria-hidden="true">
+  <div class="sheet" role="dialog" aria-label="Help">
+    <div class="sheet-head"><h2>Help &amp; Updates</h2><button class="icon press" data-act="close-modal" data-modal="helpModal" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <ul><li>Noble Go reads images (JPG, PNG, WEBP). Noble Runs is text-only.</li><li>TXT contents are read and sent.</li><li>PDFs are <b>not</b> analysed yet.</li><li>Voice needs a browser with speech support (Chrome, Edge, Safari).</li></ul>
   </div>
 </div>
-<div class="toast" id="toast"></div>
-<script src="script.js"></script>
+
+<div class="modal" id="dlg" data-act="modal-bg" aria-hidden="true">
+  <div class="sheet small" role="dialog">
+    <h2 id="dlgTitle"></h2><p class="note" id="dlgText"></p>
+    <input class="field" id="dlgInput" maxlength="60" hidden>
+    <div class="row end"><button class="btn press" data-act="dlg-cancel">Cancel</button><button class="btn primary press" id="dlgOk" data-act="dlg-ok">OK</button></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script src="script.js?v=2"></script>
 </body>
-        </html>
+  </html>
