@@ -195,3 +195,5 @@ input[type=range]{accent-color:var(--accent);width:100%}
  .composer-wrap{padding-left:10px;padding-right:10px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+.memory-box{display:flex;flex-direction:column;gap:8px}
+.memory-box .chip{max-width:100%;white-space:normal}
