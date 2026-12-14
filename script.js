@@ -3,7 +3,7 @@
 const BACKEND = 'https://noble-ai-13ol.onrender.com';
 const $ = id => document.getElementById(id);
 const MODELS = {go: {name: 'Noble Go'}, runs: {name: 'Noble Runs'}};
-const K = {chats: 'noble.chats.v1', set: 'noble.settings.v1', pro: 'noble.pro.v1', act: 'noble.active.v1', model: 'noble.model.v1'};
+const K = {chats: 'noble.chats.v1', set: 'noble.settings.v1', pro: 'noble.pro.v1', act: 'noble.active.v1', model: 'noble.model.v1', mem: 'noble.memory.v1'};
 const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch { return d; } };
 const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { toast('Storage is full or blocked — changes may not persist.'); return false; } };
 const safe = fn => { try { fn(); } catch (e) { console.error(e); } };
@@ -15,11 +15,13 @@ const cleanChats = raw => (Array.isArray(raw) ? raw : []).filter(c => c && typeo
     role: m.role, content: m.content, time: +m.time || Date.now(), model: MODELS[m.model] ? m.model : undefined,
     files: Array.isArray(m.files) ? m.files.filter(f => f && typeof f.name === 'string').map(f => ({name: f.name, size: +f.size || 0})) : []}))}));
 let chats = cleanChats(load(K.chats, []));
-const defaults = {theme: 'dark', accent: '#8b5cf6', name: 'Guest', user: 'noble', avatar: '', pers: 'balanced', enter: true, speak: false, rate: 1, voice: ''};
+const defaults = {theme: 'dark', accent: '#8b5cf6', name: 'Guest', user: 'noble', avatar: '', pers: 'balanced', enter: true, speak: false, rate: 1, voice: '', memory: true};
 let settings = Object.assign({}, defaults, load(K.set, {}));
 if (!/^#[\da-f]{6}$/i.test(settings.accent)) settings.accent = defaults.accent;
 if (settings.theme !== 'light') settings.theme = 'dark';
 let proConfirmed = load(K.pro, false) === true;
+const rawMem = load(K.mem, []);
+let memories = (Array.isArray(rawMem) ? rawMem : []).filter(m => m && typeof m.text === 'string' && typeof m.id === 'string').slice(0, 50);
 let activeId = load(K.act, null);
 let model = MODELS[load(K.model, 'go')] ? load(K.model, 'go') : 'go';
 let attachments = [], busy = false, showAll = false, recog = null, ampStop = null, overlayOpen = false, freshTime = 0, accRgb = '139,92,246';
@@ -48,6 +50,19 @@ function md(text) {
     .replace(/(^|\s)\*([^*\n]+)\*/g, '$1<i>$2</i>').replace(/^#{1,3} (.+)$/gm, '<b>$1</b>')
     .replace(/^[-*] (.+)$/gm, '• $1').replace(/\n/g, '<br>');
   return t.replace(/\u0000(\d+)\u0000/g, (_, i) => blocks[+i]);
+}
+
+/* ---------- memory ---------- */
+const saveMem = () => store(K.mem, memories);
+function renderMem() {
+  $('memList').innerHTML = memories.length
+    ? memories.map(m => `<div class="chip">${esc(m.text)}<button data-act="mem-del" data-id="${esc(m.id)}" aria-label="Delete">✕</button></div>`).join('')
+    : '<small class="empty">Nothing remembered yet.</small>';
+}
+function addMem(text) {
+  text = String(text).trim().slice(0, 200); if (!text) return false;
+  if (memories.length >= 50) { toast('Memory is full (50). Delete something first.'); return false; }
+  memories.push({id: uid(), text, time: Date.now()}); saveMem(); renderMem(); return true;
 }
 
 /* ---------- modals / dialog / dropdowns ---------- */
@@ -86,6 +101,7 @@ function applySettings() {
   $('avatarImg').src = settings.avatar || 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="38" height="38"><rect width="38" height="38" fill="${settings.accent}"/><text x="19" y="26" font-size="20" text-anchor="middle" fill="#fff" font-family="sans-serif">${esc((settings.name || 'G')[0].toUpperCase())}</text></svg>`);
   $('setAccent').value = settings.accent; $('setName').value = settings.name; $('setUser').value = settings.user;
   $('setPers').value = settings.pers; $('setEnter').checked = !!settings.enter; $('setAutoSpeak').checked = !!settings.speak; $('setRate').value = settings.rate;
+  $('setMemory').checked = !!settings.memory;
   document.querySelectorAll('[data-act=theme]').forEach(b => b.classList.toggle('on', b.dataset.v === settings.theme));
   document.querySelectorAll('[data-act=accent]').forEach(b => b.classList.toggle('on', b.dataset.color === settings.accent));
 }
@@ -172,7 +188,6 @@ function addFiles(fl) {
 function renderAttach() {
   $('attachBar').innerHTML = attachments.map((f, i) => `<span class="chip">${f._url ? `<img src="${f._url}" alt="">` : ''}${esc(f.name)} · ${fmtSize(f.size)}<button data-act="remove-att" data-i="${i}" aria-label="Remove">✕</button></span>`).join('');
 }
-const dropAttachments = () => { attachments.forEach(f => f._url && URL.revokeObjectURL(f._url)); attachments = []; renderAttach(); };
 
 /* ---------- face + API ---------- */
 let faceT;
@@ -181,6 +196,7 @@ async function callApi(c, files) {
   const fd = new FormData();
   fd.append('messages', JSON.stringify(c.messages.slice(-20).map(m => ({role: m.role, content: m.content}))));
   fd.append('model', model); fd.append('personality', settings.pers);
+  if (settings.memory && memories.length) fd.append('memory', JSON.stringify(memories.map(m => m.text)));
   files.forEach(f => fd.append('files', f, f.name));
   const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 90000);
   try {
@@ -195,6 +211,8 @@ async function callApi(c, files) {
 async function send(text, files = attachments.slice()) {
   text = (text ?? '').trim();
   if (busy || (!text && !files.length)) return;
+  const rm = /^(?:please\s+)?remember(?:\s+that)?\s+(.+)/i.exec(text);
+  if (rm && settings.memory && addMem(rm[1])) toast('Saved to memory');
   if (!active()) newChat();
   const c = active();
   const m = {role: 'user', content: text || '(attachment)', time: Date.now(), files: files.map(f => ({name: f.name, size: f.size}))};
@@ -331,7 +349,10 @@ const actions = {
   'theme': el => { settings.theme = el.dataset.v === 'light' ? 'light' : 'dark'; saveSettings(); },
   'accent': el => { settings.accent = el.dataset.color; saveSettings(); },
   'confirm-pro': () => { proConfirmed = true; store(K.pro, true); syncPro(); toast('Pro demo confirmed. No payment was taken.'); },
-  'clear-all': async () => { if (await ask({title: 'Delete ALL chats?', text: 'This cannot be undone.', ok: 'Delete all', danger: true})) { chats = []; activeId = null; saveChats(); renderAll(); toast('All chats cleared.'); } }
+  'clear-all': async () => { if (await ask({title: 'Delete ALL chats?', text: 'This cannot be undone.', ok: 'Delete all', danger: true})) { chats = []; activeId = null; saveChats(); renderAll(); toast('All chats cleared.'); } },
+  'mem-add': () => { const i = $('memInput'); if (addMem(i.value)) { i.value = ''; toast('Saved to memory'); } },
+  'mem-del': el => { memories = memories.filter(m => m.id !== el.dataset.id); saveMem(); renderMem(); },
+  'mem-clear': async () => { if (await ask({title: 'Clear memory?', text: 'Noble will forget everything you saved.', ok: 'Clear', danger: true})) { memories = []; saveMem(); renderMem(); toast('Memory cleared.'); } }
 };
 document.addEventListener('click', e => {
   if (!e.target.closest('.dd')) closeDDs();
@@ -354,6 +375,7 @@ document.addEventListener('change', e => {
   if (t.id === 'setPers') { settings.pers = t.value; saveSettings(); }
   else if (t.id === 'setEnter') { settings.enter = t.checked; saveSettings(); }
   else if (t.id === 'setAutoSpeak') { settings.speak = t.checked; saveSettings(); }
+  else if (t.id === 'setMemory') { settings.memory = t.checked; saveSettings(); }
   else if (t.id === 'setVoice') { settings.voice = t.value; saveSettings(); }
   else if (t.id === 'fileInput' || t.id === 'imgInput') { addFiles(t.files); t.value = ''; }
   else if (t.id === 'setAvatar') {
@@ -363,6 +385,7 @@ document.addEventListener('change', e => {
   }
 });
 document.addEventListener('keydown', e => {
+  if (e.target.id === 'memInput' && e.key === 'Enter') { e.preventDefault(); actions['mem-add'](); return; }
   if (e.target.id === 'input' && e.key === 'Enter' && !e.shiftKey && settings.enter && !e.isComposing) { e.preventDefault(); send($('input').value); return; }
   if (e.target.id === 'dlgInput' && e.key === 'Enter') { e.preventDefault(); endDlg($('dlgInput').value); return; }
   if (e.key === 'Enter' && e.target.dataset?.act === 'open-chat') { e.preventDefault(); e.target.click(); return; }
@@ -380,7 +403,7 @@ addEventListener('unhandledrejection', () => toast('Something went wrong.'));
 
 function init() {
   safe(() => { if (!byId(activeId)) activeId = chats[0]?.id || null; });
-  safe(applySettings); safe(syncModel); safe(syncPro); safe(fillVoices);
+  safe(applySettings); safe(syncModel); safe(syncPro); safe(fillVoices); safe(renderMem);
   safe(() => { if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = fillVoices; });
   safe(renderAll); safe(particles);
 }
