@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Noble AI</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand"><span class="logo">N</span><b>Noble AI</b></div>
+    <button class="btn primary" id="newChat">＋ New Chat</button>
+    <input class="search" id="search" placeholder="Search chats…">
+    <div class="label">Recent Chats</div>
+    <div class="chat-list" id="chatList"></div>
+    <button class="link" id="moreChats">More chats</button>
+    <div class="spacer"></div>
+    <button class="link" id="openSettings">⚙ Settings</button>
+    <button class="link" id="openHelp">❔ Help &amp; Updates</button>
+    <div class="upgrade glass" id="upgradeCard">
+      <b>Upgrade to Noble AI Pro</b><small>Voice amplitude, priority demo features</small>
+    </div>
+    <div class="profile glass">
+      <img id="avatarImg" alt="" class="avatar">
+      <div><b id="profName">Guest</b><small id="profUser">@noble</small></div>
+    </div>
+  </aside>
+  <div class="backdrop" id="backdrop"></div>
+
+  <main class="main">
+    <header class="top">
+      <button class="icon" id="menuBtn" aria-label="Menu">☰</button>
+      <select id="modelSel">
+        <option value="">Noble Default</option>
+        <option value="nvidia/nemotron-3.5-super-vl:free">Nemotron Super VL (free)</option>
+        <option value="meta-llama/llama-3.3-70b-instruct:free">Llama 3.3 70B (free)</option>
+      </select>
+      <div class="more-wrap">
+        <button class="icon" id="moreBtn" aria-label="More">⋯</button>
+        <div class="menu glass" id="moreMenu" hidden>
+          <button id="mmRename">Rename chat</button>
+          <button id="mmExport">Export chat</button>
+          <button id="mmDelete">Delete chat</button>
+        </div>
+      </div>
+    </header>
+
+    <section class="scroll" id="scroll">
+      <div class="hero" id="hero">
+        <div class="face" id="face" data-state="idle" role="button" tabindex="0" aria-label="Open Noble AI">
+          <div class="eyes"><i class="eye"></i><i class="eye"></i></div><div class="mouth"></div>
+        </div>
+        <h1>Hello, I'm Noble AI</h1>
+        <p>Smart, a little sarcastic, always useful. Ask me anything in English, Hindi or Hinglish.</p>
+        <div class="cards">
+          <button class="card glass" data-prompt="Explain this code to me like I'm a beginner:&#10;"><b>Explain this Code</b><small>Paste code, get clarity</small></button>
+          <button class="card glass" data-prompt="Brainstorm 10 creative ideas for "><b>Brainstorm Ideas</b><small>Spark something new</small></button>
+          <button class="card glass" data-prompt="Help me learn "><b>Help Me Learn</b><small>Simple step-by-step lessons</small></button>
+        </div>
+      </div>
+      <div class="messages" id="messages"></div>
+    </section>
+
+    <footer class="composer-wrap">
+      <div class="attach-bar" id="attachBar"></div>
+      <div class="composer glass">
+        <button class="icon" id="attachBtn" title="Attach file">📎</button>
+        <button class="icon" id="imgBtn" title="Attach image">🖼</button>
+        <textarea id="input" rows="1" placeholder="Message Noble AI…"></textarea>
+        <button class="icon" id="micBtn" title="Dictate">🎤</button>
+        <button class="btn primary send" id="sendBtn">Send</button>
+      </div>
+      <button class="btn voice" id="voiceBtn">◉ Voice Chat</button>
+      <input type="file" id="fileInput" accept=".pdf,.txt,application/pdf,text/plain" hidden multiple>
+      <input type="file" id="imgInput" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" hidden multiple>
+    </footer>
+  </main>
+</div>
+
+<div class="overlay" id="voiceOverlay" hidden>
+  <button class="icon close" id="ovClose" aria-label="Close">✕</button>
+  <div class="face big" id="ovFace" data-state="idle"><div class="eyes"><i class="eye"></i><i class="eye"></i></div><div class="mouth"></div></div>
+  <div class="bars" id="bars"></div>
+  <span class="pro-tag" id="proTag">Noble AI Pro · voice amplitude</span>
+  <p id="ovStatus">Tap the mic and talk.</p>
+  <div class="row">
+    <button class="btn primary" id="ovMic">🎤 Talk</button>
+    <button class="btn" id="ovStop">■ Stop speaking</button>
+  </div>
+</div>
+
+<div class="modal" id="settingsModal" hidden>
+  <div class="sheet glass">
+    <div class="sheet-head"><h2>Settings</h2><button class="icon" data-close="settingsModal">✕</button></div>
+    <label>Theme
+      <select id="setTheme"><option value="dark">Dark</option><option value="light">Light</option></select></label>
+    <label>Accent color <input type="color" id="setAccent"></label>
+    <label>Profile name <input id="setName" maxlength="30"></label>
+    <label>Username <input id="setUser" maxlength="20"></label>
+    <label>Profile image <input type="file" id="setAvatar" accept="image/*"></label>
+    <label>Personality
+      <select id="setPers"><option value="balanced">Balanced</option><option value="roaster">Funny roaster</option><option value="teacher">Patient teacher</option><option value="pro">Professional</option></select></label>
+    <label class="check"><input type="checkbox" id="setEnter"> Enter to send</label>
+    <label class="check"><input type="checkbox" id="setAutoSpeak"> Speak replies aloud</label>
+    <label>Voice speed <input type="range" id="setRate" min="0.6" max="1.6" step="0.1"></label>
+    <label>Voice <select id="setVoice"></select></label>
+    <button class="btn" id="resetAll">Clear all chats</button>
+  </div>
+</div>
+
+<div class="modal" id="proModal" hidden>
+  <div class="sheet glass">
+    <div class="sheet-head"><h2>Noble AI Pro</h2><button class="icon" data-close="proModal">✕</button></div>
+    <p class="note">This is a <b>demo</b>. No payment is taken and no subscription is purchased.</p>
+    <ul><li>Voice amplitude animation (demo)</li><li>Priority model access (not active)</li><li>Extended memory (not active)</li></ul>
+    <button class="btn primary" id="confirmPro">Confirm Pro Demo</button>
+  </div>
+</div>
+
+<div class="modal" id="helpModal" hidden>
+  <div class="sheet glass">
+    <div class="sheet-head"><h2>Help &amp; Updates</h2><button class="icon" data-close="helpModal">✕</button></div>
+    <ul><li>Images (JPG, PNG, WEBP) are sent to a vision model.</li><li>TXT contents are read and sent.</li><li>PDFs are <b>not</b> analysed yet.</li><li>Voice needs Chrome/Edge/Safari support.</li></ul>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="script.js"></script>
+</body>
+        </html>
