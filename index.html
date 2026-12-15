@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#060a18">
 <title>Noble AI</title>
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -46,7 +46,7 @@
     <button class="link press" data-act="open-modal" data-modal="settingsModal"><svg class="ic"><use href="#i-settings"/></svg>Settings</button>
     <button class="link press" data-act="open-modal" data-modal="helpModal"><svg class="ic"><use href="#i-help"/></svg>Help &amp; Updates</button>
     <button class="upgrade press" data-act="open-modal" data-modal="proModal">
-      <b><svg class="ic"><use href="#i-spark"/></svg>Upgrade to Noble AI Pro</b><small>Voice amplitude &amp; more (demo)</small>
+      <b><svg class="ic"><use href="#i-spark"/></svg>Noble AI Plans</b><small>AI+ demo · Pro &amp; Gold soon</small>
     </button>
     <div class="profile glass">
       <img id="avatarImg" alt="" class="avatar">
@@ -105,12 +105,11 @@
     </footer>
   </main>
 </div>
-
 <div class="overlay" id="voiceOverlay" aria-hidden="true">
   <button class="icon close press" data-act="voice-close" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button>
   <div class="float"><div class="face big" id="ovFace" data-state="idle"><div class="eyes"><i class="eye"></i><i class="eye"></i></div><div class="mouth"></div></div></div>
   <div class="bars" id="bars"></div>
-  <span class="pro-tag" id="proTag">Noble AI Pro · voice amplitude</span>
+  <span class="pro-tag" id="proTag">Noble AI+ · voice amplitude (demo)</span>
   <p id="ovStatus">Tap Talk and speak.</p>
   <div class="row">
     <button class="btn primary press" data-act="voice-talk"><svg class="ic"><use href="#i-mic"/></svg>Talk</button>
@@ -153,19 +152,56 @@
 </div>
 
 <div class="modal" id="proModal" data-act="modal-bg" aria-hidden="true">
-  <div class="sheet" role="dialog" aria-label="Noble AI Pro">
-    <div class="sheet-head"><h2>Noble AI Pro</h2><button class="icon press" data-act="close-modal" data-modal="proModal" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
-    <p class="note">This is a <b>demo</b>. No payment is taken and no subscription is purchased.</p>
-    <ul><li>Voice amplitude animation — demo preview</li><li>Priority model access — not active</li><li>Extended memory — not active</li></ul>
-    <p class="note" id="proState">Demo not confirmed.</p>
-    <button class="btn primary press" id="confirmPro" data-act="confirm-pro">Confirm Pro Demo</button>
+  <div class="sheet" role="dialog" aria-label="Noble AI Plans">
+    <div class="sheet-head"><h2>Noble AI Plans</h2><button class="icon press" data-act="close-modal" data-modal="proModal" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <div class="plan-tabs">
+      <button class="plan-tab press on" data-act="plan-pick" data-plan="plus"><span class="pf t-plus"><span class="eyes"><i class="eye"></i><i class="eye"></i></span><span class="mouth"></span></span><b>AI+</b><small>Demo</small></button>
+      <button class="plan-tab press" data-act="plan-pick" data-plan="pro"><span class="pf t-pro"><span class="eyes"><i class="eye"></i><i class="eye"></i></span><span class="mouth"></span></span><b>Pro</b><small>Soon</small></button>
+      <button class="plan-tab press" data-act="plan-pick" data-plan="gold"><span class="pf t-gold"><span class="eyes"><i class="eye"></i><i class="eye"></i></span><span class="mouth"></span></span><b>Gold</b><small>Soon</small></button>
+    </div>
+
+    <div class="plan-panel" data-plan="plus">
+      <div class="plan-head"><h3>Noble AI+</h3><span class="badge demo">Demo available</span></div>
+      <p class="note">This is a <b>demo</b>. No payment is taken and no subscription is purchased.</p>
+      <ul><li>Voice amplitude animation (demo preview)</li></ul>
+      <p class="note" id="proState">Demo not confirmed.</p>
+      <button class="btn primary press" id="confirmPro" data-act="confirm-pro">Confirm AI+ Demo</button>
+    </div>
+    <div class="plan-panel" data-plan="pro" hidden>
+      <div class="plan-head"><h3>Noble AI Pro</h3><span class="badge soon">Coming soon</span></div>
+      <p class="note">Not available yet. Nothing in this plan is active.</p>
+      <ul><li>Priority model access (planned)</li><li>Extended memory (planned)</li></ul>
+      <button class="btn" disabled>Coming soon</button>
+    </div>
+    <div class="plan-panel" data-plan="gold" hidden>
+      <div class="plan-head"><h3>Noble AI Gold</h3><span class="badge soon">Coming soon</span></div>
+      <p class="note">Not available yet. Nothing in this plan is active.</p>
+      <ul><li>Everything in Pro (planned)</li><li>Early access to new features (planned)</li></ul>
+      <button class="btn" disabled>Coming soon</button>
+    </div>
+
+    <div class="cmp glass">
+      <b>Compare plans</b>
+      <div class="cmp-scroll"><table>
+        <thead><tr><th></th><th>AI+</th><th>Pro</th><th>Gold</th></tr></thead>
+        <tbody>
+          <tr><td>Status</td><td>Demo</td><td>Soon</td><td>Soon</td></tr>
+          <tr><td>Face</td><td>Cyan</td><td>Violet</td><td>Gold</td></tr>
+          <tr><td>Voice amplitude</td><td>Demo</td><td>Planned</td><td>Planned</td></tr>
+          <tr><td>Priority models</td><td>—</td><td>Planned</td><td>Planned</td></tr>
+          <tr><td>Extended memory</td><td>—</td><td>Planned</td><td>Planned</td></tr>
+          <tr><td>Price</td><td>Free demo</td><td>TBA</td><td>TBA</td></tr>
+        </tbody>
+      </table></div>
+      <small class="note">Only the AI+ demo works today. "Planned" means not built yet.</small>
+    </div>
   </div>
 </div>
 
 <div class="modal" id="helpModal" data-act="modal-bg" aria-hidden="true">
   <div class="sheet" role="dialog" aria-label="Help">
     <div class="sheet-head"><h2>Help &amp; Updates</h2><button class="icon press" data-act="close-modal" data-modal="helpModal" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
-    <ul><li>Noble Go reads images (JPG, PNG, WEBP). Noble Runs is text-only.</li><li>TXT contents are read and sent.</li><li>PDFs are <b>not</b> analysed yet.</li><li>Memory: type "remember that…" or add notes in Settings.</li><li>Voice needs a browser with speech support (Chrome, Edge, Safari).</li></ul>
+    <ul><li>Noble Go reads images (JPG, PNG, WEBP). Noble Runs is text-only.</li><li>TXT contents are read and sent.</li><li>PDFs are <b>not</b> analysed yet.</li><li>Memory: type "remember that…" or add notes in Settings.</li><li>Plans: only the Noble AI+ demo works. Pro and Gold are coming soon.</li><li>Voice needs a browser with speech support (Chrome, Edge, Safari).</li></ul>
   </div>
 </div>
 
@@ -177,6 +213,6 @@
   </div>
 </div>
 <div class="toast" id="toast" role="status"></div>
-<script src="script.js?v=3"></script>
+<script src="script.js?v=4"></script>
 </body>
-        </html>
+                                      </html>
