@@ -227,3 +227,31 @@ input[type=range]{accent-color:var(--accent);width:100%}
 .cmp th,.cmp td{padding:8px 6px;text-align:center;border-bottom:1px solid var(--bd);white-space:nowrap}
 .cmp td:first-child{text-align:left;color:var(--mut)}
 .cmp th:nth-child(2){color:#22d3ee}.cmp th:nth-child(3){color:#a78bfa}.cmp th:nth-child(4){color:#fbbf24}
+/* christmas */
+#snow,#lights{display:none;position:fixed;pointer-events:none}
+#snow{top:0;left:0;width:100%;height:100%;z-index:20;overflow:hidden}
+#snow i{position:absolute;top:-12px;border-radius:50%;background:#fff;box-shadow:0 0 6px rgba(255,255,255,.8);animation:fall linear infinite;will-change:transform}
+[data-theme=light] #snow i{background:#a5b8ff;box-shadow:0 0 6px rgba(120,150,255,.6)}
+.xmas #snow{display:block}
+#lights{top:0;left:0;right:0;height:34px;z-index:35;justify-content:space-around;align-items:flex-start}
+.xmas #lights{display:flex}
+#lights::before{content:"";position:absolute;left:0;right:0;top:6px;border-top:2px solid rgba(160,170,200,.3)}
+#lights i{width:9px;height:13px;margin-top:6px;border-radius:50% 50% 50% 50%/40% 40% 60% 60%;background:var(--c,#ef4444);box-shadow:0 0 10px 2px var(--c,#ef4444);animation:twinkle 2s ease-in-out infinite}
+#lights i:nth-child(4n+1){--c:#ef4444}
+#lights i:nth-child(4n+2){--c:#22c55e;animation-delay:-.5s}
+#lights i:nth-child(4n+3){--c:#fbbf24;animation-delay:-1s}
+#lights i:nth-child(4n){--c:#3b82f6;animation-delay:-1.5s}
+@keyframes twinkle{50%{opacity:.35}}
+@keyframes fall{to{transform:translate3d(var(--dx,0),calc(100vh + 24px),0)}}
+.xmas .top{padding-top:max(26px,calc(env(safe-area-inset-top) + 20px))}
+.xmas .sidebar{padding-top:max(30px,calc(env(safe-area-inset-top) + 22px))}
+.xmas .hero{padding-top:26px}
+.xmas-greet{display:none;padding:6px 14px;border-radius:20px;font-weight:650;font-size:13px;color:#fff;background:linear-gradient(135deg,#dc2626,#15803d);box-shadow:0 6px 18px rgba(220,38,38,.3)}
+.xmas .xmas-greet{display:inline-block}
+.hat{display:none;position:absolute;top:-30px;left:50%;width:74%;height:44px;margin-left:-37%;transform:rotate(-8deg);pointer-events:none;z-index:2}
+.xmas .hat{display:block}
+.hat::before{content:"";position:absolute;left:8%;right:8%;top:0;bottom:9px;background:linear-gradient(#ef4444,#b91c1c);border-radius:60% 60% 0 0/100% 100% 0 0}
+.hat::after{content:"";position:absolute;left:0;right:0;bottom:0;height:13px;border-radius:8px;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.hat i{position:absolute;left:50%;margin-left:-7px;top:-8px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 0 8px rgba(255,255,255,.7)}
+.big .hat{top:-44px;height:62px}
+@media(prefers-reduced-motion:reduce){#snow{display:none!important}}
