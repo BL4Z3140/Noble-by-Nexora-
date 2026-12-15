@@ -64,8 +64,7 @@ function addMem(text) {
   if (memories.length >= 50) { toast('Memory is full (50). Delete something first.'); return false; }
   memories.push({id: uid(), text, time: Date.now()}); saveMem(); renderMem(); return true;
 }
-
-/* ---------- modals / dialog / dropdowns ---------- */
+  /* ---------- modals / dialog / dropdowns ---------- */
 let dlgResolve = null;
 function openModal(id) { closeSidebar(); closeDDs(); const m = $(id); m.classList.add('open'); m.setAttribute('aria-hidden', 'false'); }
 function closeModal(id) { const m = $(id); m.classList.remove('open'); m.setAttribute('aria-hidden', 'true'); if (id === 'dlg') endDlg(null); }
@@ -168,8 +167,7 @@ async function copyText(t) {
   try { await navigator.clipboard.writeText(t); toast('Copied'); }
   catch { const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(a); a.select(); let ok = false; try { ok = document.execCommand('copy'); } catch {} a.remove(); toast(ok ? 'Copied' : 'Copy blocked by this browser.'); }
 }
-
-/* ---------- attachments ---------- */
+  /* ---------- attachments ---------- */
 const OK_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf', 'text/plain'];
 const EXT = {jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', pdf: 'application/pdf', txt: 'text/plain'};
 function addFiles(fl) {
@@ -272,8 +270,8 @@ function listen(toOverlay) {
 }
 async function startAmp() {
   const bars = $('bars'); bars.innerHTML = '<i></i>'.repeat(24);
-  if (!proConfirmed) { $('proTag').textContent = 'Noble AI Pro demo · confirm it in Upgrade to preview amplitude'; return; }
-  $('proTag').textContent = 'Noble AI Pro demo · live mic amplitude';
+  if (!proConfirmed) { $('proTag').textContent = 'Noble AI+ demo · confirm it in Plans to preview amplitude'; return; }
+  $('proTag').textContent = 'Noble AI+ demo · live mic amplitude';
   if (!navigator.mediaDevices?.getUserMedia) return toast('Mic access is unavailable for amplitude.');
   try {
     const s = await navigator.mediaDevices.getUserMedia({audio: true});
@@ -290,10 +288,13 @@ async function startAmp() {
 }
 function openOverlay() { closeSidebar(); closeDDs(); overlayOpen = true; const o = $('voiceOverlay'); o.classList.add('open'); o.setAttribute('aria-hidden', 'false'); startAmp(); }
 function closeOverlay() { overlayOpen = false; const o = $('voiceOverlay'); o.classList.remove('open'); o.setAttribute('aria-hidden', 'true'); recog?.stop(); stopSpeak(); ampStop?.(); }
-
-/* ---------- misc ---------- */
+  /* ---------- misc ---------- */
 function autosize() { const t = $('input'); t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 140) + 'px'; }
-function syncPro() { const b = $('confirmPro'); b.disabled = proConfirmed; b.textContent = proConfirmed ? 'Confirmed' : 'Confirm Pro Demo'; $('proState').textContent = proConfirmed ? 'Demo confirmed — this is not a paid subscription.' : 'Demo not confirmed.'; }
+function syncPro() { const b = $('confirmPro'); b.disabled = proConfirmed; b.textContent = proConfirmed ? 'Confirmed' : 'Confirm AI+ Demo'; $('proState').textContent = proConfirmed ? 'AI+ demo confirmed. This is not a paid subscription.' : 'Demo not confirmed.'; }
+function showPlan(p) {
+  document.querySelectorAll('.plan-tab').forEach(b => b.classList.toggle('on', b.dataset.plan === p));
+  document.querySelectorAll('.plan-panel').forEach(d => { d.hidden = d.dataset.plan !== p; });
+}
 function exportChat() {
   const c = active(); if (!c) return toast('No chat open.');
   const blob = new Blob([c.messages.map(m => `[${fmtTime(m.time)}] ${m.role === 'user' ? 'You' : (MODELS[m.model]?.name || 'Noble AI')}: ${m.content}`).join('\n\n')], {type: 'text/plain'});
@@ -348,7 +349,8 @@ const actions = {
   'regen': regenerate,
   'theme': el => { settings.theme = el.dataset.v === 'light' ? 'light' : 'dark'; saveSettings(); },
   'accent': el => { settings.accent = el.dataset.color; saveSettings(); },
-  'confirm-pro': () => { proConfirmed = true; store(K.pro, true); syncPro(); toast('Pro demo confirmed. No payment was taken.'); },
+  'confirm-pro': () => { proConfirmed = true; store(K.pro, true); syncPro(); toast('Noble AI+ demo confirmed. No payment was taken.'); },
+  'plan-pick': el => showPlan(el.dataset.plan),
   'clear-all': async () => { if (await ask({title: 'Delete ALL chats?', text: 'This cannot be undone.', ok: 'Delete all', danger: true})) { chats = []; activeId = null; saveChats(); renderAll(); toast('All chats cleared.'); } },
   'mem-add': () => { const i = $('memInput'); if (addMem(i.value)) { i.value = ''; toast('Saved to memory'); } },
   'mem-del': el => { memories = memories.filter(m => m.id !== el.dataset.id); saveMem(); renderMem(); },
@@ -404,6 +406,7 @@ addEventListener('unhandledrejection', () => toast('Something went wrong.'));
 function init() {
   safe(() => { if (!byId(activeId)) activeId = chats[0]?.id || null; });
   safe(applySettings); safe(syncModel); safe(syncPro); safe(fillVoices); safe(renderMem);
+  safe(() => showPlan('plus'));
   safe(() => { if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = fillVoices; });
   safe(renderAll); safe(particles);
 }
