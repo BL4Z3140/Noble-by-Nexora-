@@ -227,6 +227,14 @@ input[type=range]{accent-color:var(--accent);width:100%}
 .cmp th,.cmp td{padding:8px 6px;text-align:center;border-bottom:1px solid var(--bd);white-space:nowrap}
 .cmp td:first-child{text-align:left;color:var(--mut)}
 .cmp th:nth-child(2){color:#22d3ee}.cmp th:nth-child(3){color:#a78bfa}.cmp th:nth-child(4){color:#fbbf24}
+/* unified send / voice control */
+.send{transition:background .3s,box-shadow .3s,transform .15s var(--ease)}
+.send .ic{width:22px;height:22px}
+.send[data-mode=voice]{background:linear-gradient(135deg,#06b6d4,var(--accent))}
+.send[data-mode=stop],.send[data-mode=stop-speak]{background:linear-gradient(135deg,#ef4444,#be123c);box-shadow:0 4px 14px rgba(239,68,68,.4)}
+.send[data-mode=stop] .ic{animation:pulse 1s infinite}
+.send.flip{animation:flip .3s var(--ease)}
+@keyframes flip{from{opacity:.4;transform:scale(.7) rotate(-25deg)}}
 /* christmas */
 #snow,#lights{display:none;position:fixed;pointer-events:none}
 #snow{top:0;left:0;width:100%;height:100%;z-index:20;overflow:hidden}
