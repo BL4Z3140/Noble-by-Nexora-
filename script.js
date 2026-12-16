@@ -15,7 +15,7 @@ const cleanChats = raw => (Array.isArray(raw) ? raw : []).filter(c => c && typeo
     role: m.role, content: m.content, time: +m.time || Date.now(), model: MODELS[m.model] ? m.model : undefined,
     files: Array.isArray(m.files) ? m.files.filter(f => f && typeof f.name === 'string').map(f => ({name: f.name, size: +f.size || 0})) : []}))}));
 let chats = cleanChats(load(K.chats, []));
-const defaults = {theme: 'dark', accent: '#8b5cf6', name: 'Guest', user: 'noble', avatar: '', pers: 'balanced', enter: true, speak: false, rate: 1, voice: '', memory: true};
+const defaults = {theme: 'dark', accent: '#8b5cf6', name: 'Guest', user: 'noble', avatar: '', pers: 'balanced', enter: true, speak: false, rate: 1, voice: '', memory: true, xmas: true};
 let settings = Object.assign({}, defaults, load(K.set, {}));
 if (!/^#[\da-f]{6}$/i.test(settings.accent)) settings.accent = defaults.accent;
 if (settings.theme !== 'light') settings.theme = 'dark';
@@ -25,6 +25,7 @@ let memories = (Array.isArray(rawMem) ? rawMem : []).filter(m => m && typeof m.t
 let activeId = load(K.act, null);
 let model = MODELS[load(K.model, 'go')] ? load(K.model, 'go') : 'go';
 let attachments = [], busy = false, showAll = false, recog = null, ampStop = null, overlayOpen = false, freshTime = 0, accRgb = '139,92,246';
+let reqCtl = null, userStopped = false, speaking = false;
 
 const uid = () => 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const active = () => chats.find(c => c.id === activeId);
@@ -101,6 +102,7 @@ function applySettings() {
   $('setAccent').value = settings.accent; $('setName').value = settings.name; $('setUser').value = settings.user;
   $('setPers').value = settings.pers; $('setEnter').checked = !!settings.enter; $('setAutoSpeak').checked = !!settings.speak; $('setRate').value = settings.rate;
   $('setMemory').checked = !!settings.memory;
+  document.body.classList.toggle('xmas', !!settings.xmas); if ($('setXmas')) $('setXmas').checked = !!settings.xmas;
   document.querySelectorAll('[data-act=theme]').forEach(b => b.classList.toggle('on', b.dataset.v === settings.theme));
   document.querySelectorAll('[data-act=accent]').forEach(b => b.classList.toggle('on', b.dataset.color === settings.accent));
 }
@@ -166,7 +168,7 @@ function typing(on) {
 async function copyText(t) {
   try { await navigator.clipboard.writeText(t); toast('Copied'); }
   catch { const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(a); a.select(); let ok = false; try { ok = document.execCommand('copy'); } catch {} a.remove(); toast(ok ? 'Copied' : 'Copy blocked by this browser.'); }
-}
+                 }
   /* ---------- attachments ---------- */
 const OK_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf', 'text/plain'];
 const EXT = {jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', pdf: 'application/pdf', txt: 'text/plain'};
@@ -185,6 +187,7 @@ function addFiles(fl) {
 }
 function renderAttach() {
   $('attachBar').innerHTML = attachments.map((f, i) => `<span class="chip">${f._url ? `<img src="${f._url}" alt="">` : ''}${esc(f.name)} · ${fmtSize(f.size)}<button data-act="remove-att" data-i="${i}" aria-label="Remove">✕</button></span>`).join('');
+  syncCtl();
 }
 
 /* ---------- face + API ---------- */
@@ -197,14 +200,15 @@ async function callApi(c, files) {
   if (settings.memory && memories.length) fd.append('memory', JSON.stringify(memories.map(m => m.text)));
   files.forEach(f => fd.append('files', f, f.name));
   const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 90000);
+  reqCtl = ctl;
   try {
     const r = await fetch(BACKEND + '/chat', {method: 'POST', body: fd, signal: ctl.signal});
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || `Server error (${r.status})`);
     return j;
   } catch (e) {
-    throw new Error(e.name === 'AbortError' ? 'Request timed out. The server may be waking up — try again.' : /fetch|network/i.test(e.message) ? 'Cannot reach the server. Check your connection.' : e.message);
-  } finally { clearTimeout(to); }
+    throw new Error(e.name === 'AbortError' ? (userStopped ? 'Stopped.' : 'Request timed out. The server may be waking up — try again.') : /fetch|network/i.test(e.message) ? 'Cannot reach the server. Check your connection.' : e.message);
+  } finally { clearTimeout(to); reqCtl = null; }
 }
 async function send(text, files = attachments.slice()) {
   text = (text ?? '').trim();
@@ -220,7 +224,7 @@ async function send(text, files = attachments.slice()) {
   saveChats(); renderAll(); await getReply(c, files); files.forEach(f => f._url && URL.revokeObjectURL(f._url));
 }
 async function getReply(c, files) {
-  const used = model; busy = true; $('sendBtn').disabled = true; $('loadbar').classList.add('on'); setFace('thinking'); typing(true);
+  const used = model; busy = true; userStopped = false; $('loadbar').classList.add('on'); setFace('thinking'); typing(true); syncCtl();
   $('ovStatus').textContent = 'Thinking…';
   try {
     const j = await callApi(c, files);
@@ -230,10 +234,12 @@ async function getReply(c, files) {
     saveChats(); typing(false); renderAll();
     if (settings.speak || overlayOpen) speak(j.reply); else setFace('happy', 1600);
   } catch (e) {
-    typing(false); setFace('idle'); toast(e.message); $('ovStatus').textContent = e.message;
-    const m = {role: 'assistant', content: '⚠️ ' + e.message + '\n\nHit **Regenerate** to retry.', time: Date.now(), model: used};
+    const stopped = e.message === 'Stopped.';
+    typing(false); setFace('idle'); toast(stopped ? 'Stopped' : e.message);
+    $('ovStatus').textContent = stopped ? 'Stopped. Tap Talk to continue.' : e.message;
+    const m = {role: 'assistant', content: stopped ? '⏹ Stopped.\n\nHit **Regenerate** to try again.' : '⚠️ ' + e.message + '\n\nHit **Regenerate** to retry.', time: Date.now(), model: used};
     freshTime = m.time; c.messages.push(m); saveChats(); renderAll();
-  } finally { busy = false; $('sendBtn').disabled = false; $('loadbar').classList.remove('on'); }
+  } finally { busy = false; $('loadbar').classList.remove('on'); syncCtl(); }
 }
 async function regenerate() {
   const c = active(); if (!c || busy) return;
@@ -241,32 +247,32 @@ async function regenerate() {
   if (!c.messages.length) return;
   saveChats(); renderAll(); await getReply(c, []);
 }
-
-/* ---------- voice ---------- */
+  /* ---------- voice ---------- */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 function speak(text) {
   if (!('speechSynthesis' in window)) { setFace('idle'); return toast('Text-to-speech is not supported here.'); }
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text.replace(/```[\s\S]*?```/g, ' code block ').replace(/[*#`_>]/g, ''));
   u.rate = settings.rate; const v = speechSynthesis.getVoices().find(v => v.name === settings.voice); if (v) u.voice = v;
-  u.onstart = () => { setFace('speaking'); $('ovStatus').textContent = 'Speaking…'; };
-  u.onend = u.onerror = () => { setFace('idle'); $('ovStatus').textContent = 'Tap Talk and speak.'; };
+  u.onstart = () => { speaking = true; setFace('speaking'); $('ovStatus').textContent = 'Speaking…'; syncCtl(); syncVoiceUI(); };
+  u.onend = u.onerror = () => { speaking = false; setFace('idle'); $('ovStatus').textContent = 'Tap Talk and speak.'; syncCtl(); syncVoiceUI(); };
   speechSynthesis.speak(u);
 }
-function stopSpeak() { if ('speechSynthesis' in window) speechSynthesis.cancel(); setFace(busy ? 'thinking' : 'idle'); }
+function stopSpeak() { if ('speechSynthesis' in window) speechSynthesis.cancel(); speaking = false; setFace(busy ? 'thinking' : 'idle'); syncCtl(); syncVoiceUI(); }
 function listen(toOverlay) {
   if (!SR) return toast('Speech recognition is not supported in this browser. Try Chrome, Edge or Safari.');
   if (recog) { recog.stop(); return; }
   const r = recog = new SR(); r.lang = navigator.language || 'en-US'; r.interimResults = true;
-  r.onstart = () => { setFace('listening'); $('ovStatus').textContent = 'Listening…'; $('micBtn').classList.add('rec'); };
+  r.onstart = () => { setFace('listening'); $('ovStatus').textContent = 'Listening…'; $('micBtn').classList.add('rec'); syncVoiceUI(); };
   r.onresult = e => {
     const t = [...e.results].map(x => x[0].transcript).join('');
     if (toOverlay) $('ovStatus').textContent = t; else { $('input').value = t; autosize(); }
-    if (toOverlay && e.results[e.results.length - 1].isFinal) { recog = null; send(t); }
+    if (toOverlay && e.results[e.results.length - 1].isFinal) { recog = null; syncVoiceUI(); send(t); }
   };
   r.onerror = e => toast(e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'Microphone permission denied. Allow it in your browser settings.' : 'Voice error: ' + e.error);
-  r.onend = () => { recog = null; $('micBtn').classList.remove('rec'); if (!busy && !window.speechSynthesis?.speaking) setFace('idle'); };
+  r.onend = () => { recog = null; $('micBtn').classList.remove('rec'); if (!busy && !speaking) setFace('idle'); syncVoiceUI(); };
   try { r.start(); } catch { recog = null; toast('Could not start the microphone.'); }
+  syncVoiceUI();
 }
 async function startAmp() {
   const bars = $('bars'); bars.innerHTML = '<i></i>'.repeat(24);
@@ -286,10 +292,41 @@ async function startAmp() {
     ampStop = () => { cancelAnimationFrame(raf); s.getTracks().forEach(t => t.stop()); ctx.close(); $('ovFace').style.setProperty('--amp', 0); ampStop = null; };
   } catch { toast('Microphone permission denied — amplitude unavailable.'); }
 }
-function openOverlay() { closeSidebar(); closeDDs(); overlayOpen = true; const o = $('voiceOverlay'); o.classList.add('open'); o.setAttribute('aria-hidden', 'false'); startAmp(); }
+function openOverlay(auto = false) {
+  closeSidebar(); closeDDs(); overlayOpen = true; const o = $('voiceOverlay'); o.classList.add('open'); o.setAttribute('aria-hidden', 'false'); startAmp(); syncVoiceUI();
+  if (auto && SR) setTimeout(() => { if (overlayOpen && !recog && !busy && !speaking) listen(true); }, 450);
+}
 function closeOverlay() { overlayOpen = false; const o = $('voiceOverlay'); o.classList.remove('open'); o.setAttribute('aria-hidden', 'true'); recog?.stop(); stopSpeak(); ampStop?.(); }
-  /* ---------- misc ---------- */
-function autosize() { const t = $('input'); t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 140) + 'px'; }
+
+/* ---------- unified send / voice control ---------- */
+const CTL = {send: ['Send', '#i-send'], voice: ['Voice chat', '#i-wave'], stop: ['Stop generating', '#i-stop'], 'stop-speak': ['Stop speaking', '#i-stop']};
+function ctlState() {
+  if (busy) return 'stop';
+  if (speaking) return 'stop-speak';
+  return ($('input').value.trim() || attachments.length) ? 'send' : 'voice';
+}
+function syncCtl() {
+  const b = $('sendBtn'); if (!b) return;
+  const s = ctlState(); if (b.dataset.mode === s) return;
+  b.dataset.mode = s; b.setAttribute('aria-label', CTL[s][0]); b.title = CTL[s][0];
+  b.querySelector('use').setAttribute('href', CTL[s][1]);
+  b.classList.remove('flip'); void b.offsetWidth; b.classList.add('flip');
+}
+function syncVoiceUI() {
+  const l = $('talkLbl'); if (l) l.textContent = recog ? 'Stop listening' : 'Talk';
+  const s = $('stopSpeakBtn'); if (s) s.disabled = !speaking;
+}
+function stopGen() { if (!busy) return; userStopped = true; if (reqCtl) reqCtl.abort(); toast('Stopping…'); }
+function primary() {
+  const s = ctlState();
+  if (s === 'stop') return stopGen();
+  if (s === 'stop-speak') return stopSpeak();
+  if (s === 'send') return send($('input').value);
+  openOverlay(true);
+}
+
+/* ---------- misc ---------- */
+function autosize() { const t = $('input'); t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 140) + 'px'; syncCtl(); }
 function syncPro() { const b = $('confirmPro'); b.disabled = proConfirmed; b.textContent = proConfirmed ? 'Confirmed' : 'Confirm AI+ Demo'; $('proState').textContent = proConfirmed ? 'AI+ demo confirmed. This is not a paid subscription.' : 'Demo not confirmed.'; }
 function showPlan(p) {
   document.querySelectorAll('.plan-tab').forEach(b => b.classList.toggle('on', b.dataset.plan === p));
@@ -316,7 +353,28 @@ function particles() {
   let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(size, 200); });
 }
 
-/* ---------- ONE delegated click handler: every button goes through here ---------- */
+/* ---------- christmas ---------- */
+function xmasText() {
+  const n = new Date(), y = n.getFullYear();
+  const d = Math.round((new Date(y, 11, 25) - new Date(y, n.getMonth(), n.getDate())) / 864e5);
+  return d > 1 ? `${d} days to Christmas` : d === 1 ? 'Christmas is tomorrow' : d === 0 ? 'Merry Christmas!' : 'Happy holidays';
+}
+function buildXmas() {
+  const n = (navigator.hardwareConcurrency || 4) <= 4 ? 12 : 20;
+  const snow = document.createElement('div'); snow.id = 'snow'; snow.setAttribute('aria-hidden', 'true');
+  for (let i = 0; i < n; i++) {
+    const f = document.createElement('i'), s = 4 + Math.random() * 6;
+    f.style.cssText = `left:${(Math.random() * 100).toFixed(1)}%;width:${s.toFixed(1)}px;height:${s.toFixed(1)}px;opacity:${(0.5 + Math.random() * 0.5).toFixed(2)};animation-duration:${(9 + Math.random() * 9).toFixed(1)}s;animation-delay:-${(Math.random() * 15).toFixed(1)}s;--dx:${Math.round(Math.random() * 80 - 40)}px`;
+    snow.appendChild(f);
+  }
+  const lights = document.createElement('div'); lights.id = 'lights'; lights.setAttribute('aria-hidden', 'true');
+  for (let i = 0; i < 16; i++) lights.appendChild(document.createElement('i'));
+  document.body.append(snow, lights);
+  const g = document.createElement('div'); g.className = 'xmas-greet'; g.textContent = '🎄 ' + xmasText() + ' 🎅';
+  const h1 = $('hero').querySelector('h1'); if (h1) h1.before(g);
+  document.querySelectorAll('.face').forEach(f => { const h = document.createElement('span'); h.className = 'hat'; h.innerHTML = '<i></i>'; f.appendChild(h); });
+      }
+  /* ---------- ONE delegated click handler: every button goes through here ---------- */
 const actions = {
   'toggle-sidebar': () => setSidebar(!sidebarOpen()),
   'close-sidebar': () => setSidebar(false),
@@ -340,10 +398,13 @@ const actions = {
   'attach-file': () => $('fileInput').click(),
   'attach-img': () => $('imgInput').click(),
   'remove-att': el => { const f = attachments[+el.dataset.i]; if (f?._url) URL.revokeObjectURL(f._url); attachments.splice(+el.dataset.i, 1); renderAttach(); },
-  'send': () => send($('input').value),
+  'primary': primary,
   'mic': () => listen(false),
-  'voice-open': openOverlay, 'voice-close': closeOverlay,
-  'voice-talk': () => listen(true), 'voice-stop': stopSpeak,
+  'voice-open': () => openOverlay(false),
+  'voice-start': () => openOverlay(true),
+  'voice-close': closeOverlay,
+  'voice-talk': () => listen(true),
+  'voice-stop': stopSpeak,
   'copy': el => copyText(active()?.messages[+el.dataset.i]?.content || ''),
   'speak': el => speak(active()?.messages[+el.dataset.i]?.content || ''),
   'regen': regenerate,
@@ -378,6 +439,7 @@ document.addEventListener('change', e => {
   else if (t.id === 'setEnter') { settings.enter = t.checked; saveSettings(); }
   else if (t.id === 'setAutoSpeak') { settings.speak = t.checked; saveSettings(); }
   else if (t.id === 'setMemory') { settings.memory = t.checked; saveSettings(); }
+  else if (t.id === 'setXmas') { settings.xmas = t.checked; saveSettings(); }
   else if (t.id === 'setVoice') { settings.voice = t.value; saveSettings(); }
   else if (t.id === 'fileInput' || t.id === 'imgInput') { addFiles(t.files); t.value = ''; }
   else if (t.id === 'setAvatar') {
@@ -408,7 +470,7 @@ function init() {
   safe(applySettings); safe(syncModel); safe(syncPro); safe(fillVoices); safe(renderMem);
   safe(() => showPlan('plus'));
   safe(() => { if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = fillVoices; });
-  safe(renderAll); safe(particles);
+  safe(renderAll); safe(particles); safe(buildXmas); safe(syncCtl); safe(syncVoiceUI);
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
