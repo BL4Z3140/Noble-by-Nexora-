@@ -1,0 +1,26 @@
+
+{
+  "name": "Noble AI",
+  "short_name": "Noble",
+  "description": "Your personal AI assistant",
+  "start_url": "/Noble-by-Nexora-/",
+  "scope": "/Noble-by-Nexora-/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#08090c",
+  "theme_color": "#08090c",
+  "icons": [
+    {
+      "src": "/Noble-by-Nexora-/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/Noble-by-Nexora-/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
