@@ -216,5 +216,15 @@
 </div>
 <div class="toast" id="toast" role="status"></div>
 <script src="script.js?v=6"></script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register(
+      "/Noble-by-Nexora-/service-worker.js",
+      { scope: "/Noble-by-Nexora-/" }
+    );
+  });
+}
+</script>
 </body>
 </html>
