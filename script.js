@@ -2,7 +2,7 @@
 'use strict';
 const BACKEND = 'https://noble-ai-13ol.onrender.com';
 const $ = id => document.getElementById(id);
-const MODELS = {go: {name: 'Noble Go'}, runs: {name: 'Noble Runs'}};
+const MODELS = {go: {name: 'Noble Go'}, runs: {name: 'Noble Runs'}, lightning: {name: 'Noble 5.5 Lightning'}};
 const K = {chats: 'noble.chats.v1', set: 'noble.settings.v1', pro: 'noble.pro.v1', act: 'noble.active.v1', model: 'noble.model.v1', mem: 'noble.memory.v1'};
 const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch { return d; } };
 const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { toast('Storage is full or blocked — changes may not persist.'); return false; } };
@@ -168,7 +168,7 @@ function typing(on) {
 async function copyText(t) {
   try { await navigator.clipboard.writeText(t); toast('Copied'); }
   catch { const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(a); a.select(); let ok = false; try { ok = document.execCommand('copy'); } catch {} a.remove(); toast(ok ? 'Copied' : 'Copy blocked by this browser.'); }
-                 }
+}
   /* ---------- attachments ---------- */
 const OK_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf', 'text/plain'];
 const EXT = {jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', pdf: 'application/pdf', txt: 'text/plain'};
@@ -179,7 +179,7 @@ function addFiles(fl) {
     if (f0.size > 5 * 1024 * 1024) return toast(`${f0.name}: over 5 MB.`);
     if (attachments.length >= 4) return toast('Max 4 attachments.');
     const f = f0.type ? f0 : new File([f0], f0.name, {type});
-    if (type.startsWith('image/')) { f._url = URL.createObjectURL(f); if (model === 'runs') toast('Noble Runs is text-only — switch to Noble Go for images.'); }
+    if (type.startsWith('image/')) { f._url = URL.createObjectURL(f); if (model !== 'go') toast(MODELS[model].name + ' is text-only — switch to Noble Go for images.'); }
     if (type === 'application/pdf') toast('PDFs are attached but cannot be analysed yet.');
     attachments.push(f);
   });
@@ -373,7 +373,7 @@ function buildXmas() {
   const g = document.createElement('div'); g.className = 'xmas-greet'; g.textContent = '🎄 ' + xmasText() + ' 🎅';
   const h1 = $('hero').querySelector('h1'); if (h1) h1.before(g);
   document.querySelectorAll('.face').forEach(f => { const h = document.createElement('span'); h.className = 'hat'; h.innerHTML = '<i></i>'; f.appendChild(h); });
-      }
+}
   /* ---------- ONE delegated click handler: every button goes through here ---------- */
 const actions = {
   'toggle-sidebar': () => setSidebar(!sidebarOpen()),
