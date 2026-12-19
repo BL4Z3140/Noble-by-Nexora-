@@ -19,6 +19,7 @@ const defaults = {theme: 'dark', accent: '#8b5cf6', name: 'Guest', user: 'noble'
 let settings = Object.assign({}, defaults, load(K.set, {}));
 if (!/^#[\da-f]{6}$/i.test(settings.accent)) settings.accent = defaults.accent;
 if (settings.theme !== 'light') settings.theme = 'dark';
+if (typeof settings.lite !== 'boolean') settings.lite = matchMedia('(max-width:820px)').matches || (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
 let proConfirmed = load(K.pro, false) === true;
 const rawMem = load(K.mem, []);
 let memories = (Array.isArray(rawMem) ? rawMem : []).filter(m => m && typeof m.text === 'string' && typeof m.id === 'string').slice(0, 50);
@@ -102,6 +103,7 @@ function applySettings() {
   $('setAccent').value = settings.accent; $('setName').value = settings.name; $('setUser').value = settings.user;
   $('setPers').value = settings.pers; $('setEnter').checked = !!settings.enter; $('setAutoSpeak').checked = !!settings.speak; $('setRate').value = settings.rate;
   $('setMemory').checked = !!settings.memory;
+  document.documentElement.classList.toggle('lite', !!settings.lite); if ($('setLite')) $('setLite').checked = !!settings.lite;
   document.body.classList.toggle('xmas', !!settings.xmas); if ($('setXmas')) $('setXmas').checked = !!settings.xmas;
   document.querySelectorAll('[data-act=theme]').forEach(b => b.classList.toggle('on', b.dataset.v === settings.theme));
   document.querySelectorAll('[data-act=accent]').forEach(b => b.classList.toggle('on', b.dataset.color === settings.accent));
@@ -143,19 +145,27 @@ function renderList() {
   $('chatList').innerHTML = shown.length ? shown.map(c => `<div class="chat-item${c.id === activeId ? ' active' : ''}" data-act="open-chat" data-id="${esc(c.id)}" role="button" tabindex="0"><span>${esc(c.title)}</span><button class="mini" data-act="rename-chat" data-id="${esc(c.id)}" aria-label="Rename"><svg class="ic"><use href="#i-edit"/></svg></button><button class="mini" data-act="delete-chat" data-id="${esc(c.id)}" aria-label="Delete"><svg class="ic"><use href="#i-trash"/></svg></button></div>`).join('') : `<small class="empty">${q ? 'No matches.' : 'No chats yet.'}</small>`;
   const more = $('moreChats'); more.hidden = !!q || list.length <= 6; more.textContent = showAll ? 'Fewer chats' : `More chats (${list.length - 6})`;
 }
+const mdCache = new WeakMap();
+const mdc = m => { let h = mdCache.get(m); if (h === undefined) { h = md(m.content); mdCache.set(m, h); } return h; };
 function msgEl(m, i, last) {
   const d = document.createElement('div'); d.className = 'msg ' + (m.role === 'user' ? 'user' : 'ai') + (m.time === freshTime ? ' pop' : '');
   const files = (m.files || []).map(f => `<span class="chip">${esc(f.name)} · ${fmtSize(f.size)}</span>`).join('');
   const who = m.role === 'user' ? 'You' : (MODELS[m.model]?.name || 'Noble AI');
-  d.innerHTML = `<div class="bubble">${m.role === 'user' ? esc(m.content).replace(/\n/g, '<br>') : md(m.content)}${files ? '<div>' + files + '</div>' : ''}</div>
+  d.innerHTML = `<div class="bubble">${m.role === 'user' ? esc(m.content).replace(/\n/g, '<br>') : mdc(m)}${files ? '<div>' + files + '</div>' : ''}</div>
     <div class="meta"><span>${esc(who)} · ${fmtTime(m.time)}</span>${m.role === 'assistant' ? `<button data-act="copy" data-i="${i}">Copy</button><button data-act="speak" data-i="${i}">Speak</button>${last ? '<button data-act="regen">Regenerate</button>' : ''}` : ''}</div>`;
   return d;
 }
 const scrollDown = () => requestAnimationFrame(() => { $('scroll').scrollTop = $('scroll').scrollHeight; });
 function renderMessages() {
-  const c = active(), box = $('messages'); box.innerHTML = '';
+  const c = active(), box = $('messages');
   $('hero').classList.toggle('hide', !!(c && c.messages.length));
-  if (c) c.messages.forEach((m, i) => box.appendChild(msgEl(m, i, i === c.messages.length - 1)));
+  const frag = document.createDocumentFragment();
+  if (c) {
+    const start = Math.max(0, c.messages.length - 60);
+    if (start) { const n = document.createElement('small'); n.className = 'empty'; n.textContent = 'Earlier messages are hidden to keep things fast.'; frag.appendChild(n); }
+    for (let i = start; i < c.messages.length; i++) frag.appendChild(msgEl(c.messages[i], i, i === c.messages.length - 1));
+  }
+  box.innerHTML = ''; box.appendChild(frag);
   scrollDown();
 }
 const renderAll = () => { renderList(); renderMessages(); };
@@ -195,7 +205,7 @@ let faceT;
 function setFace(s, ms) { clearTimeout(faceT); $('face').dataset.state = s; $('ovFace').dataset.state = s; if (ms) faceT = setTimeout(() => setFace('idle'), ms); }
 async function callApi(c, files) {
   const fd = new FormData();
-  fd.append('messages', JSON.stringify(c.messages.slice(-20).map(m => ({role: m.role, content: m.content}))));
+  fd.append('messages', JSON.stringify(c.messages.slice(-12).map(m => ({role: m.role, content: m.content}))));
   fd.append('model', model); fd.append('personality', settings.pers);
   if (settings.memory && memories.length) fd.append('memory', JSON.stringify(memories.map(m => m.text)));
   files.forEach(f => fd.append('files', f, f.name));
@@ -224,6 +234,7 @@ async function send(text, files = attachments.slice()) {
   saveChats(); renderAll(); await getReply(c, files); files.forEach(f => f._url && URL.revokeObjectURL(f._url));
 }
 async function getReply(c, files) {
+  const wake = setTimeout(() => { if (busy) toast('Server is waking up… the first reply can take 30–60 seconds.'); }, 8000);
   const used = model; busy = true; userStopped = false; $('loadbar').classList.add('on'); setFace('thinking'); typing(true); syncCtl();
   $('ovStatus').textContent = 'Thinking…';
   try {
@@ -239,7 +250,7 @@ async function getReply(c, files) {
     $('ovStatus').textContent = stopped ? 'Stopped. Tap Talk to continue.' : e.message;
     const m = {role: 'assistant', content: stopped ? '⏹ Stopped.\n\nHit **Regenerate** to try again.' : '⚠️ ' + e.message + '\n\nHit **Regenerate** to retry.', time: Date.now(), model: used};
     freshTime = m.time; c.messages.push(m); saveChats(); renderAll();
-  } finally { busy = false; $('loadbar').classList.remove('on'); syncCtl(); }
+  } finally { clearTimeout(wake); busy = false; $('loadbar').classList.remove('on'); syncCtl(); }
 }
 async function regenerate() {
   const c = active(); if (!c || busy) return;
@@ -344,7 +355,7 @@ function particles() {
   const size = () => { w = c.width = innerWidth; h = c.height = innerHeight; };
   size(); for (let i = 0; i < N; i++) ps.push({x: Math.random() * w, y: Math.random() * h, vx: (Math.random() - .5) * .25, vy: -.1 - Math.random() * .25, r: 1 + Math.random() * 2});
   const tick = t => {
-    raf = requestAnimationFrame(tick); if (t - last < 33) return; last = t;
+    raf = requestAnimationFrame(tick); if (settings.lite || t - last < 33) return; last = t;
     ctx.clearRect(0, 0, w, h); ctx.fillStyle = `rgba(${accRgb},${settings.theme === 'light' ? .25 : .45})`;
     ps.forEach(p => { p.x += p.vx; p.y += p.vy; if (p.y < -4) { p.y = h + 4; p.x = Math.random() * w; } if (p.x < -4) p.x = w + 4; if (p.x > w + 4) p.x = -4; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill(); });
   };
@@ -427,7 +438,7 @@ document.addEventListener('click', e => {
 document.addEventListener('input', e => {
   const t = e.target;
   if (t.id === 'input') autosize();
-  else if (t.id === 'search') renderList();
+  else if (t.id === 'search') { clearTimeout(window._st); window._st = setTimeout(renderList, 150); }
   else if (t.id === 'setAccent') { settings.accent = t.value; saveSettings(); }
   else if (t.id === 'setName') { settings.name = t.value.trim(); saveSettings(); }
   else if (t.id === 'setUser') { settings.user = t.value.trim().replace(/\W/g, ''); saveSettings(); }
@@ -440,6 +451,7 @@ document.addEventListener('change', e => {
   else if (t.id === 'setAutoSpeak') { settings.speak = t.checked; saveSettings(); }
   else if (t.id === 'setMemory') { settings.memory = t.checked; saveSettings(); }
   else if (t.id === 'setXmas') { settings.xmas = t.checked; saveSettings(); }
+  else if (t.id === 'setLite') { settings.lite = t.checked; saveSettings(); }
   else if (t.id === 'setVoice') { settings.voice = t.value; saveSettings(); }
   else if (t.id === 'fileInput' || t.id === 'imgInput') { addFiles(t.files); t.value = ''; }
   else if (t.id === 'setAvatar') {
@@ -471,6 +483,7 @@ function init() {
   safe(() => showPlan('plus'));
   safe(() => { if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = fillVoices; });
   safe(renderAll); safe(particles); safe(buildXmas); safe(syncCtl); safe(syncVoiceUI);
+  safe(() => { const ping = () => { if (!document.hidden) fetch(BACKEND + '/health', {cache: 'no-store'}).catch(() => {}); }; ping(); setInterval(ping, 240000); });
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
