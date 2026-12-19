@@ -1,12 +1,11 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
-  <link rel="manifest" href="/Noble-by-Nexora-/manifest.json">
-<meta name="theme-color" content="#08090c">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#060a18">
 <title>Noble AI</title>
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -64,6 +63,7 @@
         <div class="dd-menu" role="listbox">
           <button class="opt" data-act="model-pick" data-model="go" role="option"><b>Noble Go</b><small>Fast · can read images</small><svg class="ic chk"><use href="#i-check"/></svg></button>
           <button class="opt" data-act="model-pick" data-model="runs" role="option"><b>Noble Runs</b><small>Deep thinker · text only</small><svg class="ic chk"><use href="#i-check"/></svg></button>
+          <button class="opt" data-act="model-pick" data-model="lightning" role="option"><b>Noble 5.5 Lightning</b><small>Quick replies · text only</small><svg class="ic chk"><use href="#i-check"/></svg></button>
         </div>
       </div>
       <span class="grow"></span>
@@ -203,7 +203,7 @@
 <div class="modal" id="helpModal" data-act="modal-bg" aria-hidden="true">
   <div class="sheet" role="dialog" aria-label="Help">
     <div class="sheet-head"><h2>Help &amp; Updates</h2><button class="icon press" data-act="close-modal" data-modal="helpModal" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
-    <ul><li>The round button: voice when the box is empty, send when you type, stop while Noble replies or speaks.</li><li>Noble Go reads images (JPG, PNG, WEBP). Noble Runs is text-only.</li><li>TXT contents are read and sent.</li><li>PDFs are <b>not</b> analysed yet.</li><li>Memory: type "remember that…" or add notes in Settings.</li><li>Plans: only the Noble AI+ demo works. Pro and Gold are coming soon.</li><li>Voice needs a browser with speech support (Chrome, Edge, Safari).</li></ul>
+    <ul><li>The round button: voice when the box is empty, send when you type, stop while Noble replies or speaks.</li><li>Noble Go reads images (JPG, PNG, WEBP). Noble Runs and Noble 5.5 Lightning are text-only.</li><li>TXT contents are read and sent.</li><li>PDFs are <b>not</b> analysed yet.</li><li>Memory: type "remember that…" or add notes in Settings.</li><li>Plans: only the Noble AI+ demo works. Pro and Gold are coming soon.</li><li>Voice needs a browser with speech support (Chrome, Edge, Safari).</li></ul>
   </div>
 </div>
 
@@ -215,16 +215,6 @@
   </div>
 </div>
 <div class="toast" id="toast" role="status"></div>
-<script src="script.js?v=6"></script>
-<script>
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register(
-      "/Noble-by-Nexora-/service-worker.js",
-      { scope: "/Noble-by-Nexora-/" }
-    );
-  });
-}
-</script>
+<script src="script.js?v=8"></script>
 </body>
 </html>
