@@ -51,7 +51,7 @@ app.post('/chat', (req, res, next) => upload.array('files', 4)(req, res, err => 
     let msgs;
     try { msgs = JSON.parse(req.body.messages); } catch { return res.status(400).json({error: 'Invalid messages format.'}); }
     if (!Array.isArray(msgs) || !msgs.length || msgs.length > 40) return res.status(400).json({error: 'messages must be a list of 1–40 items.'});
-    msgs = msgs.map(m => ({role: m && m.role === 'assistant' ? 'assistant' : 'user', content: String((m && m.content) || '').slice(0, 8000)}));
+    msgs = msgs.map(m => ({role: m && m.role === 'assistant' ? 'assistant' : 'user', content: String((m && m.content) || '').slice(0, 4000)}));
     if (msgs[msgs.length - 1].role !== 'user') return res.status(400).json({error: 'Last message must be from the user.'});
 
     const mk = Object.prototype.hasOwnProperty.call(MODELS, req.body.model) ? req.body.model : 'go';
