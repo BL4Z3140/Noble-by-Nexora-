@@ -315,3 +315,13 @@ button:focus-visible,[data-act]:focus-visible{outline:2px solid rgba(var(--acc-r
  .bubble{padding:12px 15px}
  .meta button{padding:7px 10px}
 }
+/* ===== Smooth mode (performance) ===== */
+.lite .glass,.lite .overlay{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.lite .overlay{background:rgba(5,8,22,.92)}
+.lite #fx,.lite #snow{display:none!important}
+.lite .face::before,.lite .face::after{display:none}
+.lite .float,.lite .pf,.lite .eyes,.lite #lights i,.lite .hero{animation:none}
+.lite .face{box-shadow:0 6px 20px rgba(var(--acc-rgb),.3)}
+.lite .composer,.lite .ai .bubble,.lite .model-btn{box-shadow:none}
+.lite .sidebar,.lite .modal,.lite .sheet,.lite .dd-menu{transition-duration:.2s}
+.lite .msg.pop,.lite .swapin{animation-duration:.2s}
