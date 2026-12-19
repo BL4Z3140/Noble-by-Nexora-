@@ -10,10 +10,11 @@ const PORT = process.env.PORT || 3000;
 const MAX_FILE = 5 * 1024 * 1024;
 const ALLOWED = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf', 'text/plain'];
 
-// Public keys (go / runs) map to underlying IDs. Only the server ever sees the IDs.
+// Public keys (go / runs / lightning) map to underlying IDs. Only the server ever sees the IDs.
 const MODELS = {
   go:   {id: process.env.OPENROUTER_MODEL || 'nvidia/nemotron-3.5-super-vl:free', name: 'Noble Go', vision: true},
-  runs: {id: process.env.OPENROUTER_MODEL_RUNS || 'meta-llama/llama-3.3-70b-instruct:free', name: 'Noble Runs', vision: false}
+  runs: {id: process.env.OPENROUTER_MODEL_RUNS || 'meta-llama/llama-3.3-70b-instruct:free', name: 'Noble Runs', vision: false},
+  lightning: {id: process.env.OPENROUTER_MODEL_LIGHTNING || 'nvidia/nemotron-3.5-lightning:free', name: 'Noble 5.5 Lightning', vision: false}
 };
 
 app.use(cors());
