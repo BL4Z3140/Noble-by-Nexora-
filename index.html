@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#060a18">
 <title>Noble AI</title>
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -141,6 +141,7 @@
     <label class="row-sw"><span>Speak replies aloud</span><input type="checkbox" class="sw" id="setAutoSpeak"><i class="track"></i></label>
     <label class="col">Voice speed<input type="range" id="setRate" min="0.6" max="1.6" step="0.1"></label>
     <label class="col">Voice<select class="field" id="setVoice"></select></label>
+    <label class="row-sw"><span>Smooth mode (fewer effects)</span><input type="checkbox" class="sw" id="setLite"><i class="track"></i></label>
     <label class="row-sw"><span>Christmas mode 🎄</span><input type="checkbox" class="sw" id="setXmas"><i class="track"></i></label>
     <label class="row-sw"><span>Use memory</span><input type="checkbox" class="sw" id="setMemory"><i class="track"></i></label>
     <div class="memory-box">
@@ -203,7 +204,7 @@
 <div class="modal" id="helpModal" data-act="modal-bg" aria-hidden="true">
   <div class="sheet" role="dialog" aria-label="Help">
     <div class="sheet-head"><h2>Help &amp; Updates</h2><button class="icon press" data-act="close-modal" data-modal="helpModal" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
-    <ul><li>The round button: voice when the box is empty, send when you type, stop while Noble replies or speaks.</li><li>Noble Go reads images (JPG, PNG, WEBP). Noble Runs and Noble 5.5 Lightning are text-only.</li><li>TXT contents are read and sent.</li><li>PDFs are <b>not</b> analysed yet.</li><li>Memory: type "remember that…" or add notes in Settings.</li><li>Plans: only the Noble AI+ demo works. Pro and Gold are coming soon.</li><li>Voice needs a browser with speech support (Chrome, Edge, Safari).</li></ul>
+    <ul><li>The round button: voice when the box is empty, send when you type, stop while Noble replies or speaks.</li><li>Noble Go reads images (JPG, PNG, WEBP). Noble Runs and Noble 5.5 Lightning are text-only.</li><li>TXT contents are read and sent.</li><li>PDFs are <b>not</b> analysed yet.</li><li>Memory: type "remember that…" or add notes in Settings.</li><li>Smooth mode turns off heavy effects so the app runs faster on phones.</li><li>Plans: only the Noble AI+ demo works. Pro and Gold are coming soon.</li><li>Voice needs a browser with speech support (Chrome, Edge, Safari).</li></ul>
   </div>
 </div>
 
@@ -215,6 +216,6 @@
   </div>
 </div>
 <div class="toast" id="toast" role="status"></div>
-<script src="script.js?v=8"></script>
+<script src="script.js?v=9"></script>
 </body>
 </html>
